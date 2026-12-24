@@ -1,0 +1,21 @@
+CC      := riscv-none-elf-gcc
+DOOM_SRC := C:/Users/Akshat/Desktop/FreonOS/DOOMv1/sources/doom
+HDR_DIR  := ../headers
+INC_DIRS := -I$(HDR_DIR) -I$(DOOM_SRC)
+CFLAGS   := -march=rv64gc -mabi=lp64d -mcmodel=medany -ffreestanding -fno-builtin -fno-stack-protector -O2 -Wno-unused-parameter $(INC_DIRS)
+LDFLAGS  := -T ../linker.ld -nostdlib
+LDFLAGS += -Wl,--wrap=S_StartMusic -Wl,--wrap=S_ChangeMusic
+OBJDIR   := obj
+AS      := riscv-none-elf-as
+ASFLAGS := -march=rv64gc -mabi=lp64d
+
+DOOM_SRCS := $(filter-out $(DOOM_SRC)/doomgeneric_sdl.c $(DOOM_SRC)/doomgeneric_xlib.c $(DOOM_SRC)/doomgeneric_win.c $(DOOM_SRC)/doomgeneric_emscripten.c $(DOOM_SRC)/doomgeneric_sos.c $(DOOM_SRC)/doomgeneric_allegro.c $(DOOM_SRC)/doomgeneric_linuxvt.c $(DOOM_SRC)/i_main.c, $(wildcard $(DOOM_SRC)/*.c))
+OBJS := $(patsubst $(DOOM_SRC)/%.c,$(OBJDIR)/dg_%.o,$(DOOM_SRCS)) io heap trap graphics doom_FreonOS stubs main boot.o
+
+all: kernel.elf
+$(OBJDIR):
+	mkdir -p $(OBJDIR)
+$(OBJDIR)/dg_%.o: $(DOOM_SRC)/%.c | $(OBJDIR)
+	$(CC) $(CFLAGS) -c $< -o $@
+kernel.elf: $(OBJS)
+	$(CC) -march=rv64gc -mabi=lp64d -mcmodel=medany -ffreestanding $(LDFLAGS) $^ -o $@
